@@ -1,9 +1,6 @@
 <?php
 
-// 2646 too low
-// 3200 too low
-
-$input_path = __DIR__ . '/test-input.txt';
+$input_path = __DIR__ . '/real-input.txt';
 
 $input = file_get_contents($input_path);
 
@@ -13,7 +10,6 @@ $grid = array_map(fn($item) => str_split($item), $grid);
 $has_started = false;
 
 $times_beam_split = 0;
-$possible_paths = 0;
 
 for($ri = 0; $ri < count($grid); $ri++) {
     $r = $grid[$ri];
@@ -46,21 +42,6 @@ for($ri = 0; $ri < count($grid); $ri++) {
         } else if($has_started && $c === '^') {
             if($top === '|') {
                 $times_beam_split++;
-                // $prev_row = $grid[$ri-1];
-                // foreach($prev_row as $pci => $pc) {
-                //     if($pc === '^' && $grid[$ri-2][$pci] === '|') {
-                //         $possible_paths += 1;
-                //     }
-                // }
-                // if($ri > 2) {
-                //     $possible_paths += 1;
-                // }
-                // $possible_paths += 2;
-                if($ri === 2) {
-                    $possible_paths += 2;
-                } else {
-                    $possible_paths += 1;
-                }
                 if($left === '.') {
                     $left = '|';
                 }
@@ -80,28 +61,47 @@ for($ri = 0; $ri < count($grid); $ri++) {
         if($ci !== count($r) - 1)
             $grid[$ri][$ci+1] = $right;
         $grid[$ri][$ci] = $current;
-
-        // if second to last
-        // if($ri === count($grid) - 2 && $ci === count($r) - 2) {
-        //     $num_lines = 0;
-        //     $num_active_splitters = 0;
-        //     foreach($grid[$ri] as $idx => $val) {
-        //         if($val === '^' && $grid[$ri-1][$idx] === '|') {
-        //             $num_active_splitters++;
-        //         }
-        //         if($val === '|' && ($grid[$ri][$idx+1] === '^' || $grid[$ri][$idx-1] === '^')) {
-        //             $num_lines++;
-        //         }
-        //     }
-        //     $possible_paths = $num_lines*$num_active_splitters;
-        // }
     }
 }
 
-
-
 echo implode("\n", array_map(fn($rows) => implode('', $rows), $grid));
 echo "\n";
-echo "Times beam split: ".$times_beam_split;
-echo "\n";
-echo "Possible paths: ".$possible_paths;
+echo "Times beam split: $times_beam_split";
+
+$map = [];
+$counter = 0;
+
+for($ri = 0; $ri < count($grid); $ri++) {
+    $r = $grid[$ri];
+    for($ci = 0; $ci < count($r); $ci++) {
+        $c = $grid[$ri][$ci];
+        if($c === "|") {
+            $top_left_idx = [$ri-1, $ci-1];
+            $top_right_idx = [$ri-1, $ci+1];
+            $top_idx = [$ri-1, $ci];
+            $left_idx = [$ri, $ci-1];
+            $right_idx = [$ri, $ci+1];
+
+            if(!isset($map["$ri,$ci"])) {
+                $map["$ri,$ci"] = 1;
+            }
+            if(isset($map[implode(',',$top_left_idx)]) && isset($grid[$left_idx[0]][$left_idx[1]]) && $grid[$left_idx[0]][$left_idx[1]] === '^') {
+                $map["$ri,$ci"] += $map[implode(',',$top_left_idx)];
+            }
+            if(isset($map[implode(',',$top_right_idx)]) && isset($grid[$right_idx[0]][$right_idx[1]]) && $grid[$right_idx[0]][$right_idx[1]] === '^') {
+                $map["$ri,$ci"] += $map[implode(',',$top_right_idx)];
+            }
+            if(isset($map[implode(',',$top_idx)])) {
+                $map["$ri,$ci"] += $map[implode(',',$top_idx)];
+            }
+            if($map["$ri,$ci"] > 1) {
+                $map["$ri,$ci"] -= 1;
+            }
+            if($ri === count($grid) - 1) {
+                $counter += $map["$ri,$ci"];
+            }
+        }
+    }
+}
+echo '<br><br>';
+echo $counter;
